@@ -1,6 +1,6 @@
 {
- "version": "4.6.0",
- "sha256": "2d9d9091dccf273a7e36c1efc55dcaa8204b2e3261a4cb77c6a535b67299fd83",
+ "version": "4.6.1",
+ "sha256": "ab6f447d4a577bd594e12f255b4970825d2bc3f7c8a8bb15b1aa33a7e78989dc",
  "size": 10203648,
- "notes": "Menu ⋯ : « Ouvrir la corbeille » (conversations supprimées) et « Partager Verbatim » (copie le lien à envoyer). Clique sur un participant → « Écouter sa première prise de parole » pour reconnaître une voix. Correction : un enregistrement repris après un arrêt brutal pouvait rester affiché « en cours de finalisation »."
+ "notes": "• Corbeille : menu ⋯ → « Ouvrir la corbeille » pour retrouver les conversations supprimées.\n• Partage : menu ⋯ → « Partager Verbatim » copie le lien à envoyer.\n• Reconnaître une voix : clique sur un participant → « Écouter sa première prise de parole ».\n• Corrigé : un enregistrement repris après un arrêt brutal restait parfois affiché « en cours de finalisation ».\n• Cette fenêtre de mise à jour est plus lisible."
 }
