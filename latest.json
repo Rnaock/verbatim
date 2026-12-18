@@ -1,6 +1,6 @@
 {
- "version": "4.5.2",
- "sha256": "92a3e4216548fced65ea79ead3698cce40f55808a3caf5f6c5d99c1b243242d2",
- "size": 10207744,
- "notes": "Clic droit sur une conversation de la liste (ouvrir, renommer, dossier, supprimer) et sur un paragraphe (locuteur, écouter, copier). Le menu « Retour, Actualiser, Imprimer » n’apparaît plus. Agenda : bouton d’actualisation en icône, relecture plus fréquente. Correction : « Supprimer » pouvait disparaître après l’arrêt d’un enregistrement."
+ "version": "4.6.0",
+ "sha256": "2d9d9091dccf273a7e36c1efc55dcaa8204b2e3261a4cb77c6a535b67299fd83",
+ "size": 10203648,
+ "notes": "Menu ⋯ : « Ouvrir la corbeille » (conversations supprimées) et « Partager Verbatim » (copie le lien à envoyer). Clique sur un participant → « Écouter sa première prise de parole » pour reconnaître une voix. Correction : un enregistrement repris après un arrêt brutal pouvait rester affiché « en cours de finalisation »."
 }
