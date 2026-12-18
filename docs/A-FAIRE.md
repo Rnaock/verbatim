@@ -54,6 +54,11 @@ Liste des évolutions décidées, à reprendre à la prochaine mise à jour.
 - Issue #3 : dans la pastille d'un participant, « Écouter sa première prise
   de parole » fait défiler jusqu'au passage et lance la lecture.
 
+## Fait en 4.6.1
+
+- Fenêtre de mise à jour plus lisible : nouveautés en liste (une par ligne
+  de `notes`), avertissement en une phrase, dépannage replié.
+
 ## À étudier
 
 - Rapports de plantage : les plantages natifs (pilote audio, WebView2) ne

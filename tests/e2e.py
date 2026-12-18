@@ -295,7 +295,7 @@ try:
     q(".top button[aria-label=Réglages]")[0].click()
     W().until(lambda _: q(".drawer"))
     vtxt = js("return document.querySelector('.drawer').textContent")
-    check("section Version avec installation depuis un fichier", "Verbatim 4.6.0" in vtxt and "Installer depuis un fichier" in vtxt, vtxt[-300:])
+    check("section Version avec installation depuis un fichier", "Verbatim 4.6.1" in vtxt and "Installer depuis un fichier" in vtxt, vtxt[-300:])
     check("explications au survol dans les réglages", len(q(".drawer .tip[data-tip]")) >= 2)
     check("vocabulaire : +20 % sur toute la transcription", "20 %" in js("return [...document.querySelectorAll('.drawer .tip')].map(t => t.dataset.tip).join(' ')"))
     r = inv("update_install_file", "{path:'/tmp/photo.png'}")
@@ -360,7 +360,7 @@ try:
     mt = text(".modal")
     ctx = js("const p=document.querySelector('.modal .ctx'); return p ? p.textContent : ''")
     check("signalement : capture absente hors Windows, sans blocage", "Pas de capture" in mt, mt[:300])
-    check("signalement : version et journal joints, sans titre de conversation", "Verbatim 4.6.0" in ctx and "Appel" not in ctx and "Claire" not in ctx, ctx[:400])
+    check("signalement : version et journal joints, sans titre de conversation", "Verbatim 4.6.1" in ctx and "Appel" not in ctx and "Claire" not in ctx, ctx[:400])
     check("avertissement « visible par tous »", "visible par tous" in mt)
     q(".modal input")[0].send_keys("Test")
     check("texte copiable une fois le titre saisi", next(b for b in q(".modal button") if b.text == "Copier le texte").is_enabled())
@@ -634,15 +634,16 @@ try:
     check("conversation mise à la corbeille depuis la liste", True)
 
     print("=== Mise à jour : avertissement, version ignorée ===")
-    announce = "window.__TAURI__.event.emit('update-available', {version:'9.9.9', notes:'Nouveautés de test.', url:'', sha256:'', size:1})"
+    announce = "window.__TAURI__.event.emit('update-available', {version:'9.9.9', notes:'• Nouveautés de test.\\n• Seconde ligne.', url:'', sha256:'', size:1})"
     js(announce)
     W().until(lambda _: "9.9.9" in text(".updbar"))
     check("bandeau sans installation directe", "Voir" in text(".updbar") and "Mettre à jour" not in text(".updbar"), text(".updbar"))
     next(b for b in q(".updbar button") if b.text == "Voir").click()
     W().until(lambda _: q(".modal[aria-label='Nouvelle version']"))
-    dlg = text(".modal")
-    check("fenêtre de mise à jour : nouveautés et avertissement", all(x in dlg for x in ["Nouveautés de test.", "projet amateur", "casser"]), dlg)
-    check("fenêtre de mise à jour : marche arrière expliquée", all(x in dlg for x in ["Revenir à Verbatim", "Verbatim-precedent.exe", "restent en place"]), dlg)
+    dlg = js("return document.querySelector('.modal').textContent")
+    notes = [e.text for e in q(".modal ul.notes li")]
+    check("fenêtre de mise à jour : nouveautés en liste et avertissement", notes == ["Nouveautés de test.", "Seconde ligne."] and all(x in dlg for x in ["projet amateur", "casser"]), (notes, dlg))
+    check("fenêtre de mise à jour : marche arrière expliquée", all(x in dlg for x in ["revenir à Verbatim", "Réglages → Version", "Verbatim-precedent.exe", "restent en place"]), dlg)
     shot("v45_update.png")
     next(b for b in q(".modal button") if b.text == "Ignorer cette version").click()
     W().until(lambda _: state()["settings"]["skip_version"] == "9.9.9" and not q(".updbar"))

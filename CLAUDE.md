@@ -48,7 +48,9 @@ conversation : identifiants abrégés avec `short_id`.
    (son adresse du premier commit du dépôt, avec l'alias `+verbatim`).
    Vérifier après compilation qu'elle est bien dans l'exe.
 3. Branche `mises-a-jour` : remplacer `Verbatim.exe` et `latest.json`
-   (`version`, `sha256`, `size`, `notes`). L'application installée la propose
+   (`version`, `sha256`, `size`, `notes`). `notes` : une nouveauté par ligne,
+   courte, commençant par « • » (affichées en liste dans la fenêtre de mise à
+   jour). L'application installée la propose
    alors au lancement.
 4. Même branche : remplacer `Verbatim.zip` (dossier `Verbatim/` avec
    `Verbatim.exe`, `WebView2Loader.dll`, `LISEZMOI.md`,

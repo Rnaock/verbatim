@@ -389,17 +389,18 @@ function UpdateDialog() {
   const recording = useStore(s => s.recording);
   if (!open || !u) return null;
   const close = () => set({ updateDialog: false });
+  // Une nouveauté par ligne dans latest.json (« • … ») : affichées en liste.
+  const lines = (u.notes || '').slice(0, 1500).split('\n').map(l => l.replace(/^\s*[•\-–]\s*/, '').trim()).filter(Boolean);
   const skip = () => { saveSettings({ skip_version: u.version }); set({ updateDialog: false, updateManual: false }); toast(`Verbatim ${u.version} ne sera plus proposé. Tu le retrouves dans Réglages → Version.`); };
   return html`<div class="backdrop dim" onClick=${close}></div>
   <div class="modal" role="dialog" aria-label="Nouvelle version">
     <h2>Verbatim ${u.version} est disponible</h2>
     <small class="muted">Tu utilises Verbatim ${version}.</small>
-    ${u.notes ? html`<p class="notes">${u.notes.slice(0, 1200)}</p>` : null}
-    <${Note} kind="warn"><span><b>Verbatim est un projet amateur.</b> Une mise à jour apporte des nouveautés et des corrections, et peut aussi casser quelque chose qui marchait. Si ta version te convient, tu peux la garder.</span><//>
-    <div class="howback"><b>Revenir en arrière si besoin</b>
-      <span>Dans Verbatim : Réglages → Version → « Revenir à Verbatim ${version} ».</span>
-      <span>Si Verbatim ne démarre plus : dans son dossier, supprime <code>Verbatim.exe</code>, puis renomme <code>Verbatim-precedent.exe</code> en <code>Verbatim.exe</code>.</span>
-      <span>Dans les deux cas, tes conversations, ta clé et tes réglages restent en place.</span></div>
+    ${lines.length ? html`<div class="label" style="margin-top:16px">Ce qui change</div>
+      ${lines.length > 1 ? html`<ul class="notes">${lines.map(l => html`<li>${l}</li>`)}</ul>` : html`<p class="notes">${lines[0]}</p>`}` : null}
+    <${Note} kind="warn"><span><b>Verbatim est un projet amateur :</b> une nouvelle version peut aussi casser quelque chose. Tu pourras revenir à Verbatim ${version} en un clic, dans Réglages → Version.</span><//>
+    <details class="howback"><summary>Et si Verbatim ne démarre plus après la mise à jour ?</summary>
+      <span>Dans le dossier de Verbatim, supprime <code>Verbatim.exe</code>, puis renomme <code>Verbatim-precedent.exe</code> en <code>Verbatim.exe</code>. Tes conversations, ta clé et tes réglages restent en place.</span></details>
     <div class="row"><button class="btn primary" disabled=${!!recording} onClick=${() => installUpdate()}>Installer et redémarrer</button>
       ${recording ? html`<small class="muted">Après l’enregistrement.</small>` : null}
       <span class="grow"></span>
