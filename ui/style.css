@@ -323,3 +323,7 @@ textarea.inp{min-height:80px; resize:vertical; font-family:var(--mono); font-siz
 .iconbtn:disabled{cursor:default;}
 .iconbtn.spin svg{animation:spin .9s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg);}}
+
+/* Passage vers lequel on vient de sauter */
+.turn.flash{animation:flash 2.4s ease-out;}
+@keyframes flash{0%,40%{box-shadow:0 0 0 2px var(--accent);} 100%{box-shadow:0 0 0 2px transparent;}}

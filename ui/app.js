@@ -63,7 +63,7 @@ let S = {
   progress: {}, balance: null, balanceError: null, devices: null, drawer: false, toast: null, dragging: false,
   updates: false, update: null, updating: null, updateFile: null, report: null, quick: false,
   updateDialog: false, updateManual: false, contact: null, rollback: null, crash: null,
-  ctx: null, focusTitle: null,
+  ctx: null, focusTitle: null, flashSeg: null,
   cal: { connected: false, now: [], next: null, error: null }, calState: null,
 };
 const subs = new Set();
@@ -80,7 +80,7 @@ function useStore(sel) {
 }
 let toastTimer;
 function toast(msg) { set({ toast: msg }); clearTimeout(toastTimer); toastTimer = setTimeout(() => set({ toast: null }), 3600); }
-function upsert(sum) { set(s => ({ items: { ...s.items, [sum.id]: sum } })); }
+function upsert(sum) { if (duringLoad) duringLoad.set(sum.id, sum); set(s => ({ items: { ...s.items, [sum.id]: sum } })); }
 
 const rates = settings => {
   const kt = parseKeyterms(settings.keyterms).terms.length > 0;
@@ -111,9 +111,16 @@ async function refreshState() {
   set({ ready: true, version: st.version, key: st.key, settings: st.settings, library: st.library, windows: st.windows, simulated: st.simulated_audio, updates: st.updates, repo: st.repo, contact: st.contact, rollback: st.rollback, recording: st.recording ? { id: st.recording } : null });
   return st;
 }
+// Pendant un chargement de la bibliothèque, les changements annoncés par
+// Verbatim (fin d'une reprise, suppression) sont plus récents que la liste
+// demandée : ils sont rejoués par-dessus à l'arrivée de celle-ci.
+let duringLoad = null;
 async function loadLibrary() {
-  const list = await invoke('library_list');
+  const mine = duringLoad = new Map();
+  let list;
+  try { list = await invoke('library_list'); } finally { if (duringLoad === mine) duringLoad = null; }
   const items = {}; list.forEach(x => items[x.id] = x);
+  mine.forEach((sum, id) => { if (sum) items[id] = sum; else delete items[id]; });
   set({ items });
 }
 async function fetchBalance() {
@@ -911,16 +918,33 @@ function useColors(transcript) {
   }, [transcript && transcript.speakers.map(s => s.id).join('|')]);
 }
 
-function SpeakerChip({ sp, color, pct, transcript, onEdit, people }) {
+// Fait défiler jusqu'à un passage de la transcription et le signale un instant.
+function showSegment(segId) {
+  const el = document.querySelector(`.para[data-seg="${CSS.escape(String(segId))}"]`);
+  const turn = el && el.closest('.turn');
+  if (!turn) return;
+  turn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  // Le surlignage passe par l'état : la lecture redessine le tour en cours.
+  clearTimeout(flashTimer);
+  set({ flashSeg: segId });
+  flashTimer = setTimeout(() => set({ flashSeg: null }), 2400);
+}
+let flashTimer = null;
+function SpeakerChip({ sp, color, pct, transcript, onEdit, people, onSeek }) {
   const known = useStore(s => s.settings.names);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(sp.name);
   useEffect(() => setName(sp.name), [sp.name]);
   const commit = () => { if (name.trim() && name.trim() !== sp.name) onEdit({ type: 'rename', id: sp.id, name: name.trim() }); };
   const others = transcript.speakers.filter(x => x.id !== sp.id);
+  // Première prise de parole : de préférence une vraie phrase, pas un « oui » isolé.
+  const mine = transcript.segments.filter(s => s.speaker === sp.id);
+  const first = mine.find(s => s.text.split(/\s+/).length > 3) || mine[0];
   return html`<span style="position:relative">
     <button class="spk" onClick=${() => setOpen(true)}><span class="sw" style=${'background:' + color}></span>${sp.name}${sp.source ? html`<span class="srcicon" title=${sp.source === 'mic' ? 'entendu au micro' : 'entendu via le PC'}>${srcIcon(sp.source)}</span>` : null}<span class="pct">${pct} %</span></button>
     <${Popover} open=${open} onClose=${() => { commit(); setOpen(false); }} style="top:36px; left:0">
+      ${first ? html`<button class="item" onClick=${() => { commit(); setOpen(false); showSegment(first.id); if (onSeek) onSeek(first.start); }}>${I.play} Écouter sa première prise de parole <span class="faint mono" style="font-size:11.5px">${clock(first.start)}</span></button>
+      <div class="sep"></div>` : null}
       <div class="head">Nom</div>
       <div style="padding:2px 6px 6px"><input type="text" list="known-names" value=${name} autofocus onInput=${e => setName(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') { commit(); setOpen(false); } }} /></div>
       <datalist id="known-names">${[...new Set([...(people || []).map(p => p.name), ...(known || [])])].map(n => html`<option value=${n}></option>`)}</datalist>
@@ -936,7 +960,7 @@ function Paragraph({ seg, transcript, colorOf, onEdit, onSeek }) {
   const [open, setOpen] = useState(false);
   // Clic droit : les mêmes actions. Avec du texte sélectionné, le menu du système reste (Copier).
   const menu = e => { if (String(window.getSelection())) return; e.preventDefault(); e.stopPropagation(); setOpen(true); };
-  return html`<p class="para" onContextMenu=${menu}>
+  return html`<p class="para" data-seg=${seg.id} onContextMenu=${menu}>
     <button class="reassign" title="Changer de locuteur" onClick=${() => setOpen(true)}>${I.swap}</button>
     ${seg.text}
     <${Popover} open=${open} onClose=${() => setOpen(false)} style="top:22px; left:-30px">
@@ -1006,15 +1030,16 @@ function TranscriptView({ detail, time, onSeek, reload }) {
   const now = time != null ? t.segments.find(s => time >= s.start && time < s.end + 0.6) : null;
   const exportAs = f => invoke('export', { id, format: f }).then(p => p && toast('Exporté : ' + p)).catch(e => toast(errMsg(e)));
   const [exp, setExp] = useState(false);
+  const flashSeg = useStore(s => s.flashSeg);
   return html`<div>
     <div class="card">
       <div class="label">Participants</div>
       <div class="speakers">
-        ${t.speakers.map(sp => html`<${SpeakerChip} sp=${sp} color=${colorOf(sp.id)} pct=${talk(sp.id)} transcript=${t} onEdit=${edit} people=${detail.item.event ? detail.item.event.people : null} />`)}
+        ${t.speakers.map(sp => html`<${SpeakerChip} sp=${sp} color=${colorOf(sp.id)} pct=${talk(sp.id)} transcript=${t} onEdit=${edit} people=${detail.item.event ? detail.item.event.people : null} onSeek=${onSeek} />`)}
         <span class="grow"></span>
         ${undo.length ? html`<button class="btn small" onClick=${back}>Annuler la correction</button>` : null}
       </div>
-      <small class="muted" style="display:block; margin-top:10px">Clique sur un nom pour le changer ou fusionner deux personnes, et sur ⇄ à gauche d’un paragraphe pour le réattribuer.</small>
+      <small class="muted" style="display:block; margin-top:10px">Clique sur un nom pour écouter sa première prise de parole, le changer ou fusionner deux personnes, et sur ⇄ à gauche d’un paragraphe pour le réattribuer.</small>
     </div>
     <div class="toolbar">
       <span class="label" style="margin:0">Transcription</span><span class="faint mono" style="font-size:11.5px">${MODE_LABEL[t.mode] || ''}${t.language ? ' · ' + t.language : ''}</span>
@@ -1031,7 +1056,7 @@ function TranscriptView({ detail, time, onSeek, reload }) {
     </div>
     ${t.notes.map(n => html`<${Note} kind="info">${n}<//>`)}
     <${CostLow} item=${detail.item} />
-    <div>${turns.map(tr => html`<div class=${'turn' + (now && tr.segs.includes(now) ? ' now' : '') + (tr.segs.length === 1 && tr.segs[0].text.split(/\s+/).length <= 3 ? ' brief' : '')}>
+    <div>${turns.map(tr => html`<div class=${'turn' + (flashSeg != null && tr.segs.some(s => s.id === flashSeg) ? ' flash' : '') + (now && tr.segs.includes(now) ? ' now' : '') + (tr.segs.length === 1 && tr.segs[0].text.split(/\s+/).length <= 3 ? ' brief' : '')}>
       <button class="ts" onClick=${() => onSeek(tr.start)}>${clock(tr.start)}</button>
       <div>
         <span class="who" style=${'color:' + colorOf(tr.speaker)}>${nameOf(tr.speaker)}</span>
@@ -1331,9 +1356,10 @@ function ReportModal() {
 // Accès rapides : thème, signaler un problème, idée, journal.
 function QuickMenu() {
   const open = useStore(s => s.quick);
+  const repo = useStore(s => s.repo);
   const theme = useStore(s => s.settings.theme || 'auto');
   return html`<span style="position:relative">
-    <button class="btn ghost" aria-label="Accès rapides" title="Thème, signaler un problème, idée" onClick=${() => set({ quick: !open })}>${I.more}</button>
+    <button class="btn ghost" aria-label="Accès rapides" title="Thème, signaler un problème, corbeille, partager" onClick=${() => set({ quick: !open })}>${I.more}</button>
     <${Popover} open=${open} onClose=${() => set({ quick: false })} style="top:40px; right:0; width:250px">
       <div class="head">Thème</div>
       <div style="padding:2px 8px 8px"><div class="seg" role="radiogroup" aria-label="Thème" style="margin:0">
@@ -1344,6 +1370,9 @@ function QuickMenu() {
       <button class="item" onClick=${() => openReport('bug')}>Signaler un problème…</button>
       <button class="item" onClick=${() => openReport('idea')}>Proposer une idée…</button>
       <button class="item" onClick=${() => { set({ quick: false }); invoke('journal_show').catch(e => toast(errMsg(e))); }}>Ouvrir le journal</button>
+      <button class="item" onClick=${() => { set({ quick: false }); invoke('open_trash').catch(e => toast(errMsg(e))); }}>Ouvrir la corbeille</button>
+      ${repo ? html`<div class="sep"></div>
+      <button class="item" onClick=${() => { set({ quick: false }); navigator.clipboard.writeText(`https://github.com/${repo}`).then(() => toast('Lien de Verbatim copié : colle-le dans un message.')).catch(() => toast(`Lien de Verbatim : https://github.com/${repo}`)); }}>Partager Verbatim</button>` : null}
     <//>
   </span>`;
 }
@@ -1426,7 +1455,7 @@ function Drawer() {
       <div class="stack"><code class="mono" style="font-size:12px; word-break:break-all">${library}</code>
         <div class="row"><button class="btn small" onClick=${() => invoke('open_folder', { id: null })}>${I.folder} Ouvrir</button>
           <button class="btn small" onClick=${async () => { const p = await invoke('pick_library_dir'); if (p) { await saveSettings({ library_dir: p }); await refreshState(); await loadLibrary(); set({ selected: null }); } }}>Changer de dossier…</button></div>
-        <small class="muted">Chaque conversation est un dossier lisible sans Verbatim : audio FLAC, texte, réponses d’ElevenLabs. Une conversation supprimée va dans le sous-dossier .corbeille.</small></div>
+        <small class="muted">Chaque conversation est un dossier lisible sans Verbatim : audio FLAC, texte, réponses d’ElevenLabs. Une conversation supprimée va dans le sous-dossier .corbeille (menu ⋯ → Ouvrir la corbeille).</small></div>
     </section>
     <section><div class="label">Version</div>
       <div class="stack"><span>Verbatim ${version}</span>
@@ -1511,7 +1540,7 @@ async function boot() {
   // Écoute d'abord : la reprise au démarrage peut finir avant le premier chargement.
   await Promise.all([
     listen('item', upsert),
-    listen('item-removed', id => set(s => { const items = { ...s.items }; delete items[id]; return { items, selected: s.selected === id ? null : s.selected }; })),
+    listen('item-removed', id => { if (duringLoad) duringLoad.set(id, null); set(s => { const items = { ...s.items }; delete items[id]; return { items, selected: s.selected === id ? null : s.selected }; }); }),
     listen('job', ({ id, job }) => { set(s => s.items[id] ? { items: { ...s.items, [id]: { ...s.items[id], job } } } : {}); if (!job || job.state === 'error') setTimeout(fetchBalance, 2500); }),
     listen('progress', p => set(s => ({ progress: { ...s.progress, [p.id]: p } }))),
     listen('rec-live', ({ id, live, quiet }) => {

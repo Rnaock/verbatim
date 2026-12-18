@@ -47,6 +47,13 @@ Liste des évolutions décidées, à reprendre à la prochaine mise à jour.
 - Agenda : bouton d'actualisation en icône.
 - Bulles au survol qui répétaient le texte affiché retirées.
 
+## Fait en 4.6
+
+- Menu ⋯ : « Ouvrir la corbeille » (dossier `.corbeille` dans l'explorateur).
+- Issue #2 : « Partager Verbatim » copie le lien du dépôt GitHub.
+- Issue #3 : dans la pastille d'un participant, « Écouter sa première prise
+  de parole » fait défiler jusqu'au passage et lance la lecture.
+
 ## À étudier
 
 - Rapports de plantage : les plantages natifs (pilote audio, WebView2) ne

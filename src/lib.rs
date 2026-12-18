@@ -670,6 +670,14 @@ fn open_folder(st: St<'_>, id: Option<String>) -> Res<()> {
     }
 }
 
+/// Ouvre la corbeille (conversations supprimées) dans l'explorateur de fichiers.
+#[tauri::command]
+fn open_trash(st: St<'_>) -> Res<()> {
+    let dir = st.lib().root.join(library::TRASH);
+    std::fs::create_dir_all(&dir).map_err(err)?;
+    open_path(&dir)
+}
+
 #[tauri::command]
 fn open_url(app: AppHandle, url: String) -> Res<()> {
     let ideas = update::REPO.map(|r| format!("https://github.com/{r}/issues/new?")).filter(|p| url.starts_with(p.as_str())).is_some();
@@ -1889,6 +1897,7 @@ pub fn run() {
             item_rename,
             item_trash,
             open_folder,
+            open_trash,
             open_url,
             pick_files,
             import_paths,

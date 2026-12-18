@@ -1,4 +1,4 @@
-# Verbatim 4.5
+# Verbatim 4.6
 
 Enregistre et transcrit n’importe quelle conversation : ton micro, le son du
 PC (visio, appel, vidéo), ou les deux à la fois. Importe aussi les fichiers de
@@ -260,8 +260,13 @@ sont alors à refaire).
   transcriptions, sans tenir compte des accents.
 - Export **Texte (.txt)**, **Markdown (.md)**, **Sous-titres (.srt)**, ou
   **Copier**.
-- **Supprimer** met la conversation dans `.corbeille` : rien n’est effacé
-  définitivement.
+- **Supprimer** met la conversation dans `.corbeille` (menu **⋯** → **Ouvrir la
+  corbeille**) : rien n’est effacé définitivement. Pour restaurer une
+  conversation, remets son dossier dans `Documents\Verbatim` et relance
+  Verbatim. Pour libérer de la place, supprime les dossiers de `.corbeille`.
+- Pour reconnaître une voix : clique sur un participant → **Écouter sa
+  première prise de parole**.
+- Menu **⋯** → **Partager Verbatim** copie le lien à envoyer à quelqu’un.
 
 ## La bibliothèque
 
