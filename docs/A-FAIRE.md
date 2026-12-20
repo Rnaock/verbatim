@@ -59,6 +59,15 @@ Liste des évolutions décidées, à reprendre à la prochaine mise à jour.
 - Fenêtre de mise à jour plus lisible : nouveautés en liste (une par ligne
   de `notes`), avertissement en une phrase, dépannage replié.
 
+## À faire à la prochaine version (demandé par Manuel le 20/12)
+
+- Prévenir quand on n'enregistre qu'une seule des deux sources (micro seul ou
+  son du PC seul). Dans la précipitation, on lance avec les options déjà en
+  place sans le remarquer : erreur grave pour un rendez-vous important.
+  Pistes : avertissement bien visible au lancement et dans la barre
+  d'enregistrement, avec un bouton pour ajouter la source manquante sans
+  arrêter ; confirmation au lancement depuis un rendez-vous de l'agenda.
+
 ## À étudier
 
 - Rapports de plantage : les plantages natifs (pilote audio, WebView2) ne
